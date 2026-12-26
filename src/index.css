@@ -1,0 +1,25 @@
+body {
+  font:
+    1rem system-ui,
+    sans-serif;
+  margin: 1rem;
+}
+main {
+  max-width: 36rem;
+  margin: auto;
+}
+h1 {
+  font-size: 1.25rem;
+}
+button {
+  margin: 0 0.5rem 0.75rem 0;
+  padding: 0.4rem 0.75rem;
+}
+button[aria-pressed='true'] {
+  font-weight: bold;
+}
+.viewport {
+  background: black;
+  width: 100%;
+  aspect-ratio: 1;
+}
