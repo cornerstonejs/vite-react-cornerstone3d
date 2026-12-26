@@ -1,82 +1,37 @@
-import { useEffect, useRef } from "react"
-import createImageIdsAndCacheMetaData from "./lib/createImageIdsAndCacheMetaData"
-import {
-  RenderingEngine,
-  Enums,
-  type Types,
-  volumeLoader,
-  imageLoader,
-} from "@cornerstonejs/core"
-import { init as csRenderInit } from "@cornerstonejs/core"
-import {
-  cornerstoneNiftiImageLoader,
-  createNiftiImageIdsAndCacheMetadata,
-} from "@cornerstonejs/nifti-volume-loader"
-import { ImageLoaderFn } from "@cornerstonejs/core/types"
+import { cache, Enums, imageLoader, type RenderingEngine, type Types } from '@cornerstonejs/core'
+import { createNiftiImageIdsAndCacheMetadata } from '@cornerstonejs/nifti-volume-loader'
+import Viewport from './Viewport'
 
-function Nifti() {
-  const elementRef = useRef<HTMLDivElement>(null)
-  const running = useRef(false)
+const scan = 'https://ohif-assets-new.s3.us-east-1.amazonaws.com/nifti/CTACardio.nii.gz'
 
-  useEffect(() => {
-    const setup = async () => {
-      if (running.current) {
-        return
-      }
-      running.current = true
+async function showNifti(engine: RenderingEngine, element: HTMLDivElement, signal: AbortSignal) {
+  // The 2.x metadata helper can stay pending on network errors. Download once
+  // and give the header reader and the pixel loader the same local file.
+  const response = await fetch(scan, { signal })
+  if (!response.ok || !response.body) throw new Error(`NIfTI request failed (${response.status})`)
+  const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
+  const file = await new Response(stream).blob()
+  // The 2.x loader waits for a full 540-byte header buffer.
+  if (file.size < 540) throw new Error('Incomplete NIfTI file')
+  if (signal.aborted) return
 
-      await csRenderInit()
-
-      const viewportId1 = "CT_NIFTI_AXIAL"
-
-      const niftiURL =
-        "https://ohif-assets.s3.us-east-2.amazonaws.com/nifti/CTACardio.nii.gz"
-
-      imageLoader.registerImageLoader(
-        "nifti",
-        cornerstoneNiftiImageLoader as unknown as ImageLoaderFn
-      )
-
-      const imageIds = await createNiftiImageIdsAndCacheMetadata({
-        url: niftiURL,
-      })
-
-      const renderingEngineId = "myRenderingEngine"
-      const renderingEngine = new RenderingEngine(renderingEngineId)
-
-      const viewportInputArray = [
-        {
-          viewportId: viewportId1,
-          type: Enums.ViewportType.STACK,
-          element: elementRef.current,
-        },
-      ]
-
-      renderingEngine.setViewports(viewportInputArray)
-
-      const vps = renderingEngine.getStackViewports()
-      const viewport = vps[0]
-
-      viewport.setStack(imageIds)
-
-      renderingEngine.render()
-    }
-
-    setup()
-
-    // Create a stack viewport
-  }, [elementRef, running])
-
-  return (
-    <div
-      ref={elementRef}
-      style={{
-        width: "512px",
-        height: "512px",
-        backgroundColor: "#000",
-      }}
-    ></div>
-  )
+  const url = URL.createObjectURL(file)
+  try {
+    const imageIds = await createNiftiImageIdsAndCacheMetadata({ url: `nifti:${url}` })
+    if (signal.aborted) return
+    const middle = Math.floor(imageIds.length / 2)
+    // In 2.x, setStack can resolve even when the image fails to decode.
+    const image = await imageLoader.loadImage(imageIds[middle])
+    if (signal.aborted) return
+    cache.putImageSync(imageIds[middle], image)
+    engine.enableElement({ viewportId: 'nifti', type: Enums.ViewportType.STACK, element })
+    const viewport = engine.getViewport('nifti') as Types.IStackViewport
+    await viewport.setStack(imageIds, middle)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
-export default Nifti
+export default function Nifti() {
+  return <Viewport show={showNifti} />
+}
