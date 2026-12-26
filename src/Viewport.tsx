@@ -1,29 +1,32 @@
-import { useEffect, useRef, useState } from 'react'
-import { RenderingEngine } from '@cornerstonejs/core'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Enums, RenderingEngine, type PlanarViewport } from '@cornerstonejs/core'
+import { ToolGroupManager } from '@cornerstonejs/tools'
+import { showScan, type Scan } from './lib/displaySets'
+import { bindTools, leftButtonTools, selectTool } from './lib/tools'
 
-type Props = {
-  show: (engine: RenderingEngine, element: HTMLDivElement, signal: AbortSignal) => Promise<void>
-}
-
-export default function Viewport({ show }: Props) {
+export default function Viewport({ scan }: { scan: Scan }) {
+  const id = useId()
   const ref = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(leftButtonTools[0].name)
   const [message, setMessage] = useState('Loading images…')
 
   useEffect(() => {
     const element = ref.current!
     const controller = new AbortController()
     const { signal } = controller
-    const engine = new RenderingEngine('viewer')
+    const engine = new RenderingEngine(id)
+    engine.enableElement({ viewportId: id, type: Enums.ViewportType.PLANAR, element })
+    bindTools(id)
     const observer = new ResizeObserver(() => engine.resize())
+    observer.observe(element)
 
-    // Strict Mode may clean up this effect before the first request starts.
     async function open() {
+      // Strict Mode can clean up the effect before the first request starts.
       await Promise.resolve()
       if (signal.aborted) return
       try {
-        await show(engine, element, signal)
+        await showScan(engine.getViewport<PlanarViewport>(id), scan, signal)
         if (signal.aborted) return
-        observer.observe(element)
         engine.render()
         setMessage('')
       } catch (error) {
@@ -34,13 +37,30 @@ export default function Viewport({ show }: Props) {
     return () => {
       controller.abort()
       observer.disconnect()
+      ToolGroupManager.destroyToolGroup(id)
       engine.destroy()
     }
-  }, [show])
+  }, [id, scan])
 
   return (
     <>
-      <div className="viewport" ref={ref} />
+      <div>
+        Left button:{' '}
+        {leftButtonTools.map(({ name, label }) => (
+          <button
+            key={name}
+            aria-pressed={active === name}
+            onClick={() => {
+              selectTool(id, active, name)
+              setActive(name)
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p>Wheel to scroll, middle drag to pan, right drag to zoom.</p>
+      <div className="viewport" ref={ref} onContextMenu={(event) => event.preventDefault()} />
       <p role="status">{message}</p>
     </>
   )
