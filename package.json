@@ -11,16 +11,16 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@cornerstonejs/core": "2.1.16",
-    "@cornerstonejs/dicom-image-loader": "2.1.16",
-    "@cornerstonejs/nifti-volume-loader": "2.1.16",
-    "@cornerstonejs/tools": "2.1.16",
+    "@cornerstonejs/core": "6.0.0-beta.38",
+    "@cornerstonejs/dicom-image-loader": "6.0.0-beta.38",
+    "@cornerstonejs/metadata": "6.0.0-beta.38",
+    "@cornerstonejs/nifti-volume-loader": "6.0.0-beta.38",
+    "@cornerstonejs/tools": "6.0.0-beta.38",
     "dicom-parser": "1.8.21",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@babel/plugin-transform-runtime": "^7.29.0",
     "@eslint/js": "^10.0.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

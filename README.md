@@ -6,7 +6,7 @@ Both studies load from public servers, so the viewer needs an internet connectio
 
 ## Run the example
 
-Use Node.js 24 and npm. This branch pairs React 19 and Vite 8 with Cornerstone3D 2.1.16.
+Use Node.js 24 and npm. This branch pairs React 19 and Vite 8 with Cornerstone3D 6.0.0-beta.38.
 
 ```sh
 npm ci
@@ -23,10 +23,19 @@ npm run preview
 
 The build also runs the TypeScript check. Use `npm run type-check` to run it separately.
 
+## Try the tools
+
+Scroll with the wheel. Use the middle button to pan and the right button to zoom.
+Choose **Window level** and drag with the left button to change the contrast and
+brightness. Choose **Length** and drag between two points to measure the distance.
+
 ## Where to look
 
-- [main.tsx](src/main.tsx) initializes Cornerstone and the image loaders once, before React renders.
-- [Viewport.tsx](src/Viewport.tsx) creates the rendering engine, handles resizing and cleans up when the view closes, including during a Strict Mode remount.
-- [App.tsx](src/App.tsx) reads [DICOMweb metadata](src/lib/createImageIdsAndCacheMetaData.ts) and streams the CT volume.
-- [Nifti.tsx](src/Nifti.tsx) opens the middle slice of the NIfTI scan.
-- [vite.config.ts](vite.config.ts) keeps Vite's development server from moving the image loader away from its workers and WebAssembly files. The worker build also excludes the optional PolySeg converter referenced by Cornerstone 2.
+- [main.tsx](src/main.tsx) registers the tools and image loaders once, before React renders.
+- [Viewport.tsx](src/Viewport.tsx) creates a planar viewport, handles resizing and releases the tool group and engine on unmount. The cleanup also runs during a Strict Mode remount.
+- [displaySets.ts](src/lib/displaySets.ts) registers one display set per scan. The sagittal view streams the CT volume. The NIfTI example opens the middle slice of a 3D file.
+- [createImageIdsAndCacheMetaData.ts](src/lib/createImageIdsAndCacheMetaData.ts) reads DICOMweb metadata and passes each instance to `@cornerstonejs/metadata`.
+- [tools.ts](src/lib/tools.ts) binds the tools to mouse buttons and the wheel.
+- [vite.config.ts](vite.config.ts) keeps Vite's development server from moving the image loader away from its workers and WebAssembly files. The production build uses Vite's defaults.
+
+Read the [Cornerstone3D 6 migration guide](https://pr-3276--cornerstone-3d-docs.netlify.app/docs/migration-guides/6x/) for the changes from 5.x.
