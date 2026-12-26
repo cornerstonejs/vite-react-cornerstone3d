@@ -1,0 +1,51 @@
+body {
+  margin: 0;
+  color: #f4f6f8;
+  background: #15181c;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+main {
+  width: min(512px, 94vw);
+  margin: 2rem auto;
+}
+
+h1 {
+  font-size: 1.4rem;
+}
+
+.sources,
+label {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+button {
+  flex: 1;
+  padding: 0.5rem;
+  border: 1px solid #69717a;
+  border-radius: 0.3rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+button[aria-pressed="true"] {
+  color: #102022;
+  background: #8fe2db;
+}
+
+.viewport {
+  aspect-ratio: 1;
+  margin: 1rem 0;
+  background: black;
+  touch-action: none;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  accent-color: #8fe2db;
+}

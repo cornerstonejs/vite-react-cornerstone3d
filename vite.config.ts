@@ -1,49 +1,24 @@
 import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
-import { viteCommonjs } from "@originjs/vite-plugin-commonjs"
 
-/**
- * Vite configuration for the application.
- *
- * @remarks
- * This configuration is mostly standard Vite + React setup, with specific accommodations for:
- * - WASM decoders used by Cornerstone libraries
- * - DICOM parser which currently uses CommonJS format (planned migration to ESM)
- *
- * @description
- * Key configuration points:
- * - Uses vite-plugin-commonjs to handle the DICOM parser's CommonJS format
- * - Configures worker format as ES modules
- * - Excludes Cornerstone CODEC packages from dependency optimization to handle WASM properly
- * - Explicitly includes dicom-parser in optimization
- * - Ensures WASM files are properly handled as assets
- *
- * @example
- * To use additional WASM decoders, add them to the optimizeDeps.exclude array:
- * ```ts
- * optimizeDeps: {
- *   exclude: [
- *     "@cornerstonejs/codec-new-decoder",
- *     // ... existing codecs
- *   ]
- * }
- * ```
- */
+const loader = "@cornerstonejs/dicom-image-loader"
+const vtk = "@cornerstonejs/tools > @kitware/vtk.js"
+
 export default defineConfig({
-  plugins: [
-    react(),
-    // for dicom-parser
-    viteCommonjs(),
-  ],
-  // seems like only required in dev mode
+  plugins: [react()],
+  // Vite 5 defaults to IIFE, which cannot split the decoder worker into chunks.
+  worker: { format: "es" },
   optimizeDeps: {
-    exclude: ["@cornerstonejs/dicom-image-loader"],
-    include: ["dicom-parser"],
-  },
-  worker: {
-    format: "es",
-    rollupOptions: {
-      external: ["@icr/polyseg-wasm"],
-    },
+    // Keep the worker URL relative to the loader and pre-bundle its CommonJS dependencies.
+    exclude: [loader],
+    include: [
+      `${loader} > dicom-parser`,
+      `${loader} > @cornerstonejs/codec-charls/decodewasmjs`,
+      `${loader} > @cornerstonejs/codec-libjpeg-turbo-8bit/decodewasmjs`,
+      `${loader} > @cornerstonejs/codec-openjpeg/decodewasmjs`,
+      `${loader} > @cornerstonejs/codec-openjph/wasmjs`,
+      `${vtk} > fast-deep-equal`,
+      `${vtk} > seedrandom`,
+    ],
   },
 })

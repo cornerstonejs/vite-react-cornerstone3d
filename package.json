@@ -7,29 +7,19 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@cornerstonejs/calculate-suv": "1.1.0",
-    "@cornerstonejs/core": "^2.1.16",
-    "@cornerstonejs/dicom-image-loader": "^2.1.16",
-    "@cornerstonejs/nifti-volume-loader": "^2.1.16",
-    "@cornerstonejs/tools": "^2.1.16",
-    "dcmjs": "0.33.0",
-    "dicom-parser": "1.8.21",
-    "dicomweb-client": "0.10.4",
+    "@cornerstonejs/core": "6.0.0-beta.38",
+    "@cornerstonejs/dicom-image-loader": "6.0.0-beta.38",
+    "@cornerstonejs/metadata": "6.0.0-beta.38",
+    "@cornerstonejs/nifti-volume-loader": "6.0.0-beta.38",
+    "@cornerstonejs/tools": "6.0.0-beta.38",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "vite-plugin-wasm": "^3.3.0"
+    "react-dom": "^18.2.0"
   },
   "devDependencies": {
-    "@babel/preset-react": "^7.25.9",
-    "@originjs/vite-plugin-commonjs": "^1.0.3",
-    "@rollup/plugin-babel": "^6.0.4",
-    "@rollup/plugin-commonjs": "^28.0.1",
-    "@rollup/plugin-node-resolve": "^15.3.0",
-    "@rollup/plugin-typescript": "^12.1.1",
-    "@rollup/plugin-wasm": "^6.2.2",
     "@types/react": "^18.2.66",
     "@types/react-dom": "^18.2.22",
     "@typescript-eslint/eslint-plugin": "^7.2.0",
@@ -38,14 +28,7 @@
     "eslint": "^8.57.0",
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.6",
-    "rollup": "^4.24.3",
-    "rollup-plugin-copy": "^3.5.0",
-    "rollup-plugin-dts": "^6.1.1",
-    "rollup-plugin-peer-deps-external": "^2.2.4",
-    "rollup-plugin-postcss": "^4.0.2",
-    "rollup-plugin-terser": "^7.0.2",
     "typescript": "^5.6.3",
-    "vite": "^5.2.0",
-    "vite-plugin-static-copy": "^1.0.5"
+    "vite": "^5.4.21"
   }
 }
