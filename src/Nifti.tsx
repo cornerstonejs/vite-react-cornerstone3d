@@ -47,7 +47,7 @@ function Nifti() {
       const viewportInputArray = [
         {
           viewportId: viewportId1,
-          type: Enums.ViewportType.STACK,
+          type: Enums.ViewportType.PLANAR,
           element: elementRef.current,
         },
       ]
