@@ -1,63 +1,44 @@
-import { api } from "dicomweb-client"
-import cornerstoneDICOMImageLoader from "@cornerstonejs/dicom-image-loader"
+import { cache } from "@cornerstonejs/core"
+import { wadors, type Types } from "@cornerstonejs/dicom-image-loader"
 
-/**
-/**
- * Uses dicomweb-client to fetch metadata of a study, cache it in cornerstone,
- * and return a list of imageIds for the frames.
- *
- * Uses the app config to choose which study to fetch, and which
- * dicom-web server to fetch it from.
- *
- * @returns {string[]} An array of imageIds for instances in the study.
- */
+const root = "https://d14fa38qiwhyfd.cloudfront.net/dicomweb"
+const study = "1.3.6.1.4.1.14519.5.2.1.7009.2403.334240657131972136850343327463"
+const series = "1.3.6.1.4.1.14519.5.2.1.7009.2403.226151125820845824875394858561"
+const seriesUrl = `${root}/studies/${study}/series/${series}`
 
-export default async function createImageIdsAndCacheMetaData({
-  StudyInstanceUID,
-  SeriesInstanceUID,
-  SOPInstanceUID = null,
-  wadoRsRoot,
-  client = null,
-}) {
-  const SOP_INSTANCE_UID = "00080018"
-  const SERIES_INSTANCE_UID = "0020000E"
-
-  const studySearchOptions = {
-    studyInstanceUID: StudyInstanceUID,
-    seriesInstanceUID: SeriesInstanceUID,
+// Each instance of this CT series contains a single frame.
+export default async function createImageIdsAndCacheMetaData(signal: AbortSignal) {
+  const response = await fetch(`${seriesUrl}/metadata`, { signal })
+  if (!response.ok) {
+    throw new Error(`DICOM metadata request failed (HTTP ${response.status}).`)
   }
 
-  client =
-    client ||
-    new api.DICOMwebClient({ url: wadoRsRoot as string, singlepart: true })
-  const instances = await client.retrieveSeriesMetadata(studySearchOptions)
-  const imageIds = instances.map((instanceMetaData) => {
-    const SeriesInstanceUID = instanceMetaData[SERIES_INSTANCE_UID].Value[0]
-    const SOPInstanceUIDToUse =
-      SOPInstanceUID || instanceMetaData[SOP_INSTANCE_UID].Value[0]
-
-    const prefix = "wadors:"
-
-    const imageId =
-      prefix +
-      wadoRsRoot +
-      "/studies/" +
-      StudyInstanceUID +
-      "/series/" +
-      SeriesInstanceUID +
-      "/instances/" +
-      SOPInstanceUIDToUse +
-      "/frames/1"
-
-    cornerstoneDICOMImageLoader.wadors.metaDataManager.add(
-      imageId,
-      instanceMetaData
-    )
-    return imageId
+  const instances: Types.WADORSMetaData[] = await response.json()
+  const imageIds = instances.map((instance) => {
+    const uid = instance["00080018"]?.Value
+    if (!Array.isArray(uid) || !uid[0]) {
+      throw new Error("Missing DICOM SOP Instance UID.")
+    }
+    return `wadors:${seriesUrl}/instances/${uid[0]}/frames/1`
   })
 
-  // we don't want to add non-pet
-  // Note: for 99% of scanners SUV calculation is consistent bw slices
+  signal.throwIfAborted()
+  instances.forEach((instance, index) => {
+    wadors.metaDataManager.add(imageIds[index], instance)
+  })
+
+  signal.addEventListener("abort", () => {
+    // Removing a volume stops queued requests. Frames already in flight still
+    // need their metadata, and the same series might be opened again meanwhile.
+    const frames = imageIds.map((id) => cache.getImageLoadObject(id)?.promise)
+    Promise.allSettled(frames).then(() => {
+      imageIds.forEach((id, index) => {
+        if (wadors.metaDataManager.get(id) === instances[index]) {
+          wadors.metaDataManager.remove(id)
+        }
+      })
+    })
+  }, { once: true })
 
   return imageIds
 }
